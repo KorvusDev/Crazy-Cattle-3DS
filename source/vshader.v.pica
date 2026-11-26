@@ -1,0 +1,57 @@
+; Crazy Cattle 3D (3DS) - vertex shader
+; modelView: 3 filas utiles (4a fila = 0,0,0,1). light: direccion hacia la luz en espacio de vista.
+; params.x = ambiente, params.y = 1-ambiente. tint = color/alpha multiplicador.
+; NOTA picasso: el operando uniforme debe ir en src1 (primero), el segundo debe ser registro v/r.
+
+.fvec projection[4], modelView[72]
+.fvec light, params, tint
+.bool batchMode
+
+.constf cst(0.0, 1.0, 0.0, 0.0)
+.alias zeros cst.xxxx
+.alias ones  cst.yyyy
+
+.out outpos position
+.out outtc0 texcoord0
+.out outclr color
+
+.alias inpos v0
+.alias intex v1
+.alias innrm v2
+
+.proc main
+    mov r0.xyz, inpos
+    mov r0.w, ones
+
+    mov r6, zeros
+    ifu batchMode
+        mov r6, intex.zzzz
+    .end
+    mova a0.x, r6
+    dp4 r1.x, modelView[a0.x+0], r0
+    dp4 r1.y, modelView[a0.x+1], r0
+    dp4 r1.z, modelView[a0.x+2], r0
+    mov r1.w, ones
+
+    dp4 outpos.x, projection[0], r1
+    dp4 outpos.y, projection[1], r1
+    dp4 outpos.z, projection[2], r1
+    dp4 outpos.w, projection[3], r1
+
+    mov outtc0, intex
+
+    dp3 r2.x, modelView[a0.x+0], innrm
+    dp3 r2.y, modelView[a0.x+1], innrm
+    dp3 r2.z, modelView[a0.x+2], innrm
+    dp3 r5, r2, r2          ; normalizar (modelos escalados: vallas, rocas, piramides)
+    rsq r5, r5
+    mul r2, r5, r2
+    dp3 r3, light, r2
+    max r3, zeros, r3
+    mul r3, params.yyyy, r3
+    add r3, params.xxxx, r3
+    mul r4, tint, r3
+    mov r4.w, tint.wwww
+    mov outclr, r4
+    end
+.end
